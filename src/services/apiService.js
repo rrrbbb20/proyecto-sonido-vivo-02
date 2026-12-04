@@ -1,4 +1,3 @@
-
 // Procesar las respuestas de los microservicios
 export async function procesarRespuesta(response, mensajePorDefecto) {
   const texto = await response.text();
@@ -38,8 +37,13 @@ export async function procesarRespuesta(response, mensajePorDefecto) {
     throw new Error(mensajeBackend || mensajePorDefecto);
   }
 
-  // Devolver los datos de la respuesta
-  return result?.data ?? null;
+  // Devolver "data" si la API usa un envoltorio;
+  // de lo contrario, devolver la respuesta directa.
+  if (result && Object.prototype.hasOwnProperty.call(result, "data")) {
+    return result.data;
+  }
+
+  return result;
 }
 
 // Obtener encabezados de autenticación

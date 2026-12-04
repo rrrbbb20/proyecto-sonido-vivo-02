@@ -1,15 +1,19 @@
 import { Container, Form, Button, Alert, Row, Col } from "react-bootstrap";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { descontarStock, listarProductos } from "../services/productoService";
+import { listarProductos } from "../services/productoService";
+import { crearPedido } from "../services/pedidoService";
 
 function Confirmacion({ carrito, setCarrito, setProductos, sesion }) {
   const [pedidoConfirmado, setPedidoConfirmado] = useState(false);
+  const [pedidoCreado, setPedidoCreado] = useState(null);
   const [procesando, setProcesando] = useState(false);
   const [errorServidor, setErrorServidor] = useState("");
 
   const [datosEnvio, setDatosEnvio] = useState({
-    nombre: sesion?.nombre ? `${sesion.nombre} ${sesion.apellido || ""}`.trim() : "",
+    nombre: sesion?.nombre
+      ? `${sesion.nombre} ${sesion.apellido || ""}`.trim()
+      : "",
     direccion: "",
     region: "",
     comuna: "",
@@ -36,7 +40,10 @@ function Confirmacion({ carrito, setCarrito, setProductos, sesion }) {
 
   function manejarCambio(evento) {
     const { name, value } = evento.target;
-    setDatosEnvio({ ...datosEnvio, [name]: value });
+    setDatosEnvio((datosActuales) => ({
+      ...datosActuales,
+      [name]: value,
+    }));
   }
 
   async function manejarConfirmacion(evento) {
@@ -48,30 +55,58 @@ function Confirmacion({ carrito, setCarrito, setProductos, sesion }) {
       return;
     }
 
+    const clienteId = Number(sesion.clienteId);
+
+    if (!Number.isInteger(clienteId) || clienteId <= 0) {
+      setErrorServidor(
+        "No se encontró tu perfil de cliente. Cierra sesión e inicia sesión nuevamente."
+      );
+      return;
+    }
+
     if (!carrito || carrito.length === 0) {
       setErrorServidor("Tu carrito está vacío.");
       return;
     }
 
+    const direccionEntrega = [
+      datosEnvio.direccion.trim(),
+      datosEnvio.comuna.trim(),
+      datosEnvio.region.trim(),
+    ].join(", ");
+
+    const datosPedido = {
+      clienteId,
+      tipoEntrega: "DESPACHO",
+      direccionEntrega,
+      detalles: carrito.map((item) => ({
+        productoId: Number(item.id),
+        cantidad: Number(item.cantidad),
+      })),
+    };
+
     try {
       setProcesando(true);
 
-      for (const item of carrito) {
-        await descontarStock(item.id, item.cantidad);
-      }
+      const pedido = await crearPedido(datosPedido, sesion.token);
 
-      const inventarioActualizado = await listarProductos();
-      if (setProductos && Array.isArray(inventarioActualizado)) {
-        setProductos(inventarioActualizado);
-      }
-
-      localStorage.setItem("datosEnvio", JSON.stringify(datosEnvio));
+      setPedidoCreado(pedido);
+      setPedidoConfirmado(true);
 
       if (setCarrito) {
         setCarrito([]);
       }
 
-      setPedidoConfirmado(true);
+      // El backend ya descontó el stock. Actualizamos el catálogo si responde.
+      try {
+        const inventarioActualizado = await listarProductos();
+
+        if (setProductos && Array.isArray(inventarioActualizado)) {
+          setProductos(inventarioActualizado);
+        }
+      } catch {
+        // Un error al actualizar el catálogo no anula el pedido creado.
+      }
     } catch (error) {
       setErrorServidor(error.message);
     } finally {
@@ -84,10 +119,17 @@ function Confirmacion({ carrito, setCarrito, setProductos, sesion }) {
       <Container className="py-5 text-center">
         <Alert variant="success">
           <h2>¡Pedido confirmado exitosamente!</h2>
+          {pedidoCreado?.id && (
+            <p>
+              Número de pedido: <strong>{pedidoCreado.id}</strong>
+            </p>
+          )}
           <p className="mb-0">
-            El stock ha sido descontado del inventario y tus datos de envío fueron guardados.
+            Tu pedido quedó registrado y recibirás el despacho en la dirección
+            indicada.
           </p>
         </Alert>
+
         <Link to="/catalogo" className="btn btn-primary mt-3">
           Volver al catálogo
         </Link>
@@ -130,7 +172,7 @@ function Confirmacion({ carrito, setCarrito, setProductos, sesion }) {
         </Form.Group>
 
         <Form.Group className="mb-3">
-          <Form.Label>Dirección de entrega (Calle y número)</Form.Label>
+          <Form.Label>Dirección de entrega (calle y número)</Form.Label>
           <Form.Control
             type="text"
             name="direccion"
@@ -180,7 +222,12 @@ function Confirmacion({ carrito, setCarrito, setProductos, sesion }) {
           variant="success"
           type="submit"
           className="w-100 mt-3"
-          disabled={procesando || !sesion?.token || carrito.length === 0}
+          disabled={
+            procesando ||
+            !sesion?.token ||
+            !sesion?.clienteId ||
+            !carrito?.length
+          }
         >
           {procesando ? "Procesando pedido..." : "Confirmar pedido"}
         </Button>
