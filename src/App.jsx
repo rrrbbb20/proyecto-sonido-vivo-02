@@ -14,6 +14,7 @@ import LoginAdmin from "./pages/admin/LoginAdmin";
 import PanelAdmin from "./pages/admin/PanelAdmin";
 import Admin from "./pages/admin/Admin";
 import AdminProductos from "./pages/admin/AdminProductos";
+import AdminPedidos from "./pages/admin/AdminPedidos";
 import DetalleProducto from "./pages/DetalleProducto";
 import { listarProductos } from "./services/productoService";
 
@@ -39,7 +40,7 @@ function App() {
     }
   });
 
-  // ESTADO DE PRODUCTOS cargado desde ms-producto (puerto 8090)
+  // Estado de productos cargado desde ms-producto
   const [productos, setProductos] = useState([]);
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [errorProductos, setErrorProductos] = useState("");
@@ -121,10 +122,12 @@ function App() {
               />
             }
           />
+
           <Route
             path="/registro"
             element={<Registro sesion={sesion} setSesion={setSesion} />}
           />
+
           <Route
             path="/catalogo"
             element={
@@ -135,10 +138,12 @@ function App() {
               />
             }
           />
+
           <Route
             path="/carrito"
             element={<Carrito carrito={carrito} setCarrito={setCarrito} />}
           />
+
           <Route
             path="/login"
             element={<Login sesion={sesion} setSesion={setSesion} />}
@@ -149,6 +154,7 @@ function App() {
             path="/admin/login"
             element={<LoginAdmin sesion={sesion} setSesion={setSesion} />}
           />
+
           <Route
             path="/admin/panel"
             element={
@@ -160,6 +166,7 @@ function App() {
               </RutaProtegida>
             }
           />
+
           <Route
             path="/admin/productos"
             element={
@@ -175,15 +182,35 @@ function App() {
               </RutaProtegida>
             }
           />
+
+          <Route
+            path="/admin/pedidos"
+            element={
+              <RutaProtegida
+                sesion={sesion}
+                rolesPermitidos={["VENDEDOR", "ADMINISTRADOR"]}
+              >
+                <AdminPedidos sesion={sesion} />
+              </RutaProtegida>
+            }
+          />
+
           <Route
             path="/admin/trabajadores"
             element={
-              <RutaProtegida sesion={sesion} rolesPermitidos={["ADMINISTRADOR"]}>
+              <RutaProtegida
+                sesion={sesion}
+                rolesPermitidos={["ADMINISTRADOR"]}
+              >
                 <Admin sesion={sesion} />
               </RutaProtegida>
             }
           />
-          <Route path="/admin" element={<Navigate to="/admin/panel" replace />} />
+
+          <Route
+            path="/admin"
+            element={<Navigate to="/admin/panel" replace />}
+          />
 
           <Route
             path="/confirmacion"
@@ -196,6 +223,7 @@ function App() {
               />
             }
           />
+
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/ubicacion" element={<Ubicacion />} />
 

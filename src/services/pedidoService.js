@@ -17,3 +17,27 @@ export async function crearPedido(datosPedido, token) {
     "No se pudo registrar el pedido."
   );
 }
+
+export async function listarPedidos(token) {
+  const response = await fetch(API_URL, {
+    method: "GET",
+    headers: obtenerHeadersAuth(false, token),
+  });
+
+  return procesarRespuesta(
+    response,
+    "No se pudieron cargar los pedidos."
+  );
+}
+
+export async function buscarPedidoPorId(id, token) {
+  const response = await fetch(`${API_URL}/${id}`, {
+    method: "GET",
+    headers: obtenerHeadersAuth(false, token),
+  });
+
+  return procesarRespuesta(
+    response,
+    "No se pudo cargar el detalle del pedido."
+  );
+}
