@@ -41,3 +41,16 @@ export async function buscarPedidoPorId(id, token) {
     "No se pudo cargar el detalle del pedido."
   );
 }
+
+export async function actualizarEstadoPedido(id, estado, token) {
+  const response = await fetch(`${API_URL}/${id}/estado`, {
+    method: "PUT",
+    headers: obtenerHeadersAuth(true, token),
+    body: JSON.stringify({ estado }),
+  });
+
+  return procesarRespuesta(
+    response,
+    "No se pudo actualizar el estado del pedido."
+  );
+}
