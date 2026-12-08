@@ -1,18 +1,26 @@
 import { Navigate } from "react-router-dom";
 
 function RutaProtegida({ sesion, rolesPermitidos, children }) {
-  // 1. Si no hay sesión activa, redirige al login interno
-  if (!sesion || !sesion.token) {
-    return <Navigate to="/admin/login" replace />;
+  if (!sesion?.token) {
+    const rutaLogin = rolesPermitidos?.includes("CLIENTE")
+      ? "/login"
+      : "/admin/login";
+
+    return <Navigate to={rutaLogin} replace />;
   }
 
-  // 2. Si el rol no está permitido para esta vista:
   if (rolesPermitidos && !rolesPermitidos.includes(sesion.rol)) {
-    const rutaDestino = sesion.rol === "VENDEDOR" ? "/admin/panel" : "/";
+    let rutaDestino = "/";
+
+    if (sesion.rol === "VENDEDOR" || sesion.rol === "ADMINISTRADOR") {
+      rutaDestino = "/admin/panel";
+    } else if (sesion.rol === "CLIENTE") {
+      rutaDestino = "/catalogo";
+    }
+
     return <Navigate to={rutaDestino} replace />;
   }
 
-  // 3. Sesión válida y rol autorizado
   return children;
 }
 

@@ -6,6 +6,7 @@ function Navegacion({ cantidadCarrito, sesion, setSesion }) {
 
   const esPersonal =
     sesion?.rol === "ADMINISTRADOR" || sesion?.rol === "VENDEDOR";
+  const esCliente = sesion?.rol === "CLIENTE";
 
   function cerrarSesion() {
     sessionStorage.removeItem("sesionSonidoVivo");
@@ -47,6 +48,15 @@ function Navegacion({ cantidadCarrito, sesion, setSesion }) {
             <NavLink className="nav-link text-dark" to="/carrito">
               Carrito ({cantidadCarrito})
             </NavLink>
+
+            {esCliente && (
+              <NavLink
+                className="nav-link fw-semibold text-success"
+                to="/mis-pedidos"
+              >
+                Mis pedidos
+              </NavLink>
+            )}
 
             {esPersonal && (
               <NavLink

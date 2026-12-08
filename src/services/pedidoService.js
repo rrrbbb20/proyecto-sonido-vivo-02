@@ -54,3 +54,15 @@ export async function actualizarEstadoPedido(id, estado, token) {
     "No se pudo actualizar el estado del pedido."
   );
 }
+
+export async function listarMisPedidos(token) {
+  const response = await fetch(`${API_URL}/mis-pedidos`, {
+    method: "GET",
+    headers: obtenerHeadersAuth(false, token),
+  });
+
+  return procesarRespuesta(
+    response,
+    "No se pudieron cargar tus pedidos."
+  );
+}

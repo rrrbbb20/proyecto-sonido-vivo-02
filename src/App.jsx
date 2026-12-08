@@ -10,6 +10,7 @@ import Confirmacion from "./pages/Confirmacion";
 import Contacto from "./pages/Contacto";
 import Ubicacion from "./pages/Ubicacion";
 import Login from "./pages/Login";
+import MisPedidos from "./pages/MisPedidos";
 import LoginAdmin from "./pages/admin/LoginAdmin";
 import PanelAdmin from "./pages/admin/PanelAdmin";
 import Admin from "./pages/admin/Admin";
@@ -19,18 +20,19 @@ import DetalleProducto from "./pages/DetalleProducto";
 import { listarProductos } from "./services/productoService";
 
 function App() {
-  // Recupera el carrito guardado al cargar la aplicación
   const [carrito, setCarrito] = useState(() => {
-    const carritoGuardado = localStorage.getItem("carritoSonidoVivo");
-    return carritoGuardado ? JSON.parse(carritoGuardado) : [];
+    try {
+      const carritoGuardado = localStorage.getItem("carritoSonidoVivo");
+      return carritoGuardado ? JSON.parse(carritoGuardado) : [];
+    } catch {
+      return [];
+    }
   });
 
-  // Mantiene el carrito sincronizado con localStorage
   useEffect(() => {
     localStorage.setItem("carritoSonidoVivo", JSON.stringify(carrito));
   }, [carrito]);
 
-  // Sesión JWT en sessionStorage
   const [sesion, setSesion] = useState(() => {
     try {
       const guardada = sessionStorage.getItem("sesionSonidoVivo");
@@ -40,7 +42,6 @@ function App() {
     }
   });
 
-  // Estado de productos cargado desde ms-producto
   const [productos, setProductos] = useState([]);
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [errorProductos, setErrorProductos] = useState("");
@@ -61,7 +62,6 @@ function App() {
     cargarCatalogo();
   }, []);
 
-  // Sincroniza los productos del carrito cuando cambia el inventario
   useEffect(() => {
     setCarrito((carritoAnterior) => {
       const carritoActualizado = carritoAnterior.map((productoCarrito) => {
@@ -89,12 +89,10 @@ function App() {
     });
   }, [productos]);
 
-  // Calcula la cantidad total de unidades del carrito
-  let cantidadCarrito = 0;
-
-  for (const producto of carrito) {
-    cantidadCarrito = cantidadCarrito + producto.cantidad;
-  }
+  const cantidadCarrito = carrito.reduce(
+    (total, producto) => total + producto.cantidad,
+    0
+  );
 
   return (
     <>
@@ -149,7 +147,15 @@ function App() {
             element={<Login sesion={sesion} setSesion={setSesion} />}
           />
 
-          {/* Rutas administrativas protegidas */}
+          <Route
+            path="/mis-pedidos"
+            element={
+              <RutaProtegida sesion={sesion} rolesPermitidos={["CLIENTE"]}>
+                <MisPedidos sesion={sesion} />
+              </RutaProtegida>
+            }
+          />
+
           <Route
             path="/admin/login"
             element={<LoginAdmin sesion={sesion} setSesion={setSesion} />}
