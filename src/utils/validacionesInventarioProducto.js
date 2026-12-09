@@ -17,19 +17,23 @@ export function validarProducto(datos) {
     nuevosErrores.modelo = "El modelo es obligatorio.";
   }
 
+  const precio = Number(datos.precio);
+
   if (
     datos.precio === "" ||
-    !Number.isFinite(Number(datos.precio)) ||
-    Number(datos.precio) < 0
+    !Number.isFinite(precio) ||
+    precio <= 0
   ) {
-    nuevosErrores.precio = "El precio debe ser un número mayor o igual a cero.";
+    nuevosErrores.precio = "El precio debe ser un número mayor que cero.";
   }
+
+  const stock = Number(datos.stock);
 
   if (
     datos.stock === "" ||
-    !Number.isFinite(Number(datos.stock)) ||
-    !Number.isInteger(Number(datos.stock)) ||
-    Number(datos.stock) < 0
+    !Number.isFinite(stock) ||
+    !Number.isInteger(stock) ||
+    stock < 0
   ) {
     nuevosErrores.stock =
       "El stock debe ser un número entero mayor o igual a cero.";

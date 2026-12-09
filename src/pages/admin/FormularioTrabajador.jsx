@@ -16,11 +16,9 @@ function FormularioTrabajador({
   trabajadorEditando,
   onCancelarEdicion,
 }) {
-  // Estados del formulario y sus validaciones
   const [datos, setDatos] = useState(datosIniciales);
   const [errores, setErrores] = useState({});
 
-  // Carga los datos cuando se selecciona un trabajador para editar
   useEffect(() => {
     if (trabajadorEditando) {
       setDatos({
@@ -38,14 +36,12 @@ function FormularioTrabajador({
     setErrores({});
   }, [trabajadorEditando]);
 
-  // Actualiza el campo modificado
   function cambiarCampo(evento) {
     const { name, value } = evento.target;
     setDatos({ ...datos, [name]: value });
   }
 
-  // Valida los datos antes de guardar o actualizar
-  function enviarFormulario(evento) {
+  async function enviarFormulario(evento) {
     evento.preventDefault();
 
     const nuevosErrores = {};
@@ -66,19 +62,20 @@ function FormularioTrabajador({
     }
 
     if (datos.direccion.trim().length < 5) {
-      nuevosErrores.direccion = "La dirección debe tener al menos 5 caracteres.";
+      nuevosErrores.direccion =
+        "La dirección debe tener al menos 5 caracteres.";
     }
 
     if (!datos.rol) {
       nuevosErrores.rol = "Selecciona un rol.";
     }
 
-    // La contraseña se solicita solamente al registrar
     if (
       !trabajadorEditando &&
       (datos.contrasena.length < 8 || datos.contrasena.length > 12)
     ) {
-      nuevosErrores.contrasena = "La contraseña debe tener entre 8 y 12 caracteres.";
+      nuevosErrores.contrasena =
+        "La contraseña debe tener entre 8 y 12 caracteres.";
     }
 
     setErrores(nuevosErrores);
@@ -87,13 +84,12 @@ function FormularioTrabajador({
       return;
     }
 
-    // Actualiza un trabajador existente
     if (trabajadorEditando) {
-      const actualizado = onActualizar({
+      const actualizado = await onActualizar({
         id: trabajadorEditando.id,
         nombre: datos.nombre.trim(),
         apellido: datos.apellido.trim(),
-        correo: correo,
+        correo,
         direccion: datos.direccion.trim(),
         rol: datos.rol,
       });
@@ -103,12 +99,11 @@ function FormularioTrabajador({
         return;
       }
     } else {
-      // Registra un trabajador nuevo
-      const guardado = onGuardar({
+      const guardado = await onGuardar({
         ...datos,
         nombre: datos.nombre.trim(),
         apellido: datos.apellido.trim(),
-        correo: correo,
+        correo,
         direccion: datos.direccion.trim(),
       });
 
@@ -118,7 +113,6 @@ function FormularioTrabajador({
       }
     }
 
-    // Limpia el formulario al terminar
     setDatos(datosIniciales);
     setErrores({});
   }
@@ -129,12 +123,10 @@ function FormularioTrabajador({
         {trabajadorEditando ? "Editar trabajador" : "Registrar trabajador"}
       </h2>
 
-      {/* Nombre y apellido se adaptan según el ancho */}
       <Row className="g-3">
         <Col xs={12} md={6}>
           <Form.Group>
             <Form.Label>Nombre</Form.Label>
-
             <Form.Control
               type="text"
               name="nombre"
@@ -142,7 +134,6 @@ function FormularioTrabajador({
               onChange={cambiarCampo}
               isInvalid={Boolean(errores.nombre)}
             />
-
             <Form.Control.Feedback type="invalid">
               {errores.nombre}
             </Form.Control.Feedback>
@@ -152,7 +143,6 @@ function FormularioTrabajador({
         <Col xs={12} md={6}>
           <Form.Group>
             <Form.Label>Apellido</Form.Label>
-
             <Form.Control
               type="text"
               name="apellido"
@@ -160,7 +150,6 @@ function FormularioTrabajador({
               onChange={cambiarCampo}
               isInvalid={Boolean(errores.apellido)}
             />
-
             <Form.Control.Feedback type="invalid">
               {errores.apellido}
             </Form.Control.Feedback>
@@ -170,7 +159,6 @@ function FormularioTrabajador({
         <Col xs={12} md={6}>
           <Form.Group>
             <Form.Label>Correo electrónico</Form.Label>
-
             <Form.Control
               type="email"
               name="correo"
@@ -179,7 +167,6 @@ function FormularioTrabajador({
               placeholder="trabajador@correo.cl"
               isInvalid={Boolean(errores.correo)}
             />
-
             <Form.Control.Feedback type="invalid">
               {errores.correo}
             </Form.Control.Feedback>
@@ -189,7 +176,6 @@ function FormularioTrabajador({
         <Col xs={12} md={6}>
           <Form.Group>
             <Form.Label>Dirección</Form.Label>
-
             <Form.Control
               type="text"
               name="direccion"
@@ -197,7 +183,6 @@ function FormularioTrabajador({
               onChange={cambiarCampo}
               isInvalid={Boolean(errores.direccion)}
             />
-
             <Form.Control.Feedback type="invalid">
               {errores.direccion}
             </Form.Control.Feedback>
@@ -207,7 +192,6 @@ function FormularioTrabajador({
         <Col xs={12} md={6}>
           <Form.Group>
             <Form.Label>Rol</Form.Label>
-
             <Form.Select
               name="rol"
               value={datos.rol}
@@ -218,19 +202,16 @@ function FormularioTrabajador({
               <option value="vendedor">Vendedor</option>
               <option value="administrador">Administrador</option>
             </Form.Select>
-
             <Form.Control.Feedback type="invalid">
               {errores.rol}
             </Form.Control.Feedback>
           </Form.Group>
         </Col>
 
-        {/* La contraseña se muestra solamente al registrar */}
         {!trabajadorEditando && (
           <Col xs={12} md={6}>
             <Form.Group>
               <Form.Label>Contraseña</Form.Label>
-
               <Form.Control
                 type="password"
                 name="contrasena"
@@ -238,7 +219,6 @@ function FormularioTrabajador({
                 onChange={cambiarCampo}
                 isInvalid={Boolean(errores.contrasena)}
               />
-
               <Form.Control.Feedback type="invalid">
                 {errores.contrasena}
               </Form.Control.Feedback>
@@ -247,7 +227,6 @@ function FormularioTrabajador({
         )}
       </Row>
 
-      {/* Acciones principales del formulario */}
       <div className="d-flex gap-2 flex-wrap mt-4">
         <Button type="submit" variant="primary">
           {trabajadorEditando ? "Guardar cambios" : "Registrar trabajador"}

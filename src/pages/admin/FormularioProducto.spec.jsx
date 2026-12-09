@@ -1,5 +1,4 @@
-
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import FormularioProducto from "./FormularioProducto";
@@ -24,7 +23,7 @@ describe("Componente FormularioProducto", () => {
 
   it("registra un producto válido con sus datos procesados", async () => {
     const usuario = userEvent.setup();
-    const mockGuardar = vi.fn();
+    const mockGuardar = vi.fn().mockResolvedValue(true);
 
     render(<FormularioProducto onGuardar={mockGuardar} />);
 
@@ -32,38 +31,39 @@ describe("Componente FormularioProducto", () => {
       screen.getByLabelText(/nombre del producto/i),
       "Pedal de Efecto"
     );
+    await usuario.type(screen.getByLabelText(/^marca$/i), "Boss");
+    await usuario.type(screen.getByLabelText(/^modelo$/i), "DS-1");
 
     await usuario.selectOptions(
       screen.getByLabelText(/categoría/i),
-      "guitarras"
+      "Guitarras"
     );
 
-    await usuario.type(
-      screen.getByLabelText(/precio/i),
-      "45000"
-    );
-
-    await usuario.type(
-      screen.getByLabelText(/stock/i),
-      "15"
-    );
+    await usuario.type(screen.getByLabelText(/precio/i), "45000");
+    await usuario.type(screen.getByLabelText(/stock/i), "15");
 
     await usuario.click(
       screen.getByRole("button", { name: /registrar producto/i })
     );
 
-    expect(mockGuardar).toHaveBeenCalledTimes(1);
-    expect(mockGuardar).toHaveBeenCalledWith({
-      nombre: "Pedal de Efecto",
-      categoria: "guitarras",
-      categoriaNombre: "Guitarras eléctricas",
-      precio: 45000,
-      stock: 15,
-      imagen: "",
+    await waitFor(() => {
+      expect(mockGuardar).toHaveBeenCalledTimes(1);
+      expect(mockGuardar).toHaveBeenCalledWith({
+        categoria: "Guitarras",
+        nombre: "Pedal de Efecto",
+        marca: "Boss",
+        modelo: "DS-1",
+        descripcionBreve: "",
+        precio: 45000,
+        stock: 15,
+        imagen: "",
+      });
     });
 
-    expect(
-      screen.getByLabelText(/nombre del producto/i)
-    ).toHaveValue("");
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(/nombre del producto/i)
+      ).toHaveValue("");
+    });
   });
 });

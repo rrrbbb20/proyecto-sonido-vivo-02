@@ -1,27 +1,53 @@
-// Archivo: src/utils/validacionesInventarioProducto.spec.js
+import { describe, expect, it } from "vitest";
 import { validarProducto } from "./validacionesInventarioProducto";
-import { describe, it, expect } from "vitest";
+
+const productoBase = {
+  nombre: "Guitarra",
+  categoria: "Guitarras",
+  marca: "Yamaha",
+  modelo: "C40",
+  precio: "150000",
+  stock: "10",
+};
 
 describe("Validaciones del Inventario de Productos", () => {
-  it("rechaza precios en cero, negativos o con texto infiltrado", () => {
-    const erroresCero = validarProducto({ nombre: "Batería", categoria: "baterias", precio: "0", stock: "5" });
-    expect(erroresCero.precio).toBe("El precio debe ser un número mayor que cero.");
+  it("rechaza precio cero, negativo o con texto", () => {
+    const erroresCero = validarProducto({
+      ...productoBase,
+      precio: "0",
+    });
 
-    const erroresLetras = validarProducto({ nombre: "Batería", categoria: "baterias", precio: "mil pesos", stock: "5" });
-    expect(erroresLetras.precio).toBe("El precio debe ser un número mayor que cero.");
+    const erroresNegativo = validarProducto({
+      ...productoBase,
+      precio: "-100",
+    });
+
+    const erroresTexto = validarProducto({
+      ...productoBase,
+      precio: "mil pesos",
+    });
+
+    const mensajeEsperado = "El precio debe ser un número mayor que cero.";
+
+    expect(erroresCero.precio).toBe(mensajeEsperado);
+    expect(erroresNegativo.precio).toBe(mensajeEsperado);
+    expect(erroresTexto.precio).toBe(mensajeEsperado);
   });
 
   it("rechaza stock con números decimales", () => {
-    // Intentando guardar "2.5" unidades
-    const erroresDecimal = validarProducto({ nombre: "Guitarra", categoria: "guitarras", precio: "150000", stock: "2.5" });
-    expect(erroresDecimal.stock).toBe("El stock debe ser un número entero mayor o igual a cero.");
+    const errores = validarProducto({
+      ...productoBase,
+      stock: "2.5",
+    });
+
+    expect(errores.stock).toBe(
+      "El stock debe ser un número entero mayor o igual a cero."
+    );
   });
 
-  it("aprueba un producto con datos perfectos", () => {
-    const productoCorrecto = { nombre: "Guitarra Acústica", categoria: "guitarras", precio: "150000", stock: "10" };
-    const errores = validarProducto(productoCorrecto);
-    
-    // Si no hay errores, el objeto de devoluciones debe estar vacío
-    expect(Object.keys(errores).length).toBe(0);
+  it("acepta un producto con todos los datos requeridos", () => {
+    const errores = validarProducto(productoBase);
+
+    expect(errores).toEqual({});
   });
 });

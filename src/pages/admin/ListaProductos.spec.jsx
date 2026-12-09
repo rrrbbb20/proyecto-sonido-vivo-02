@@ -1,4 +1,3 @@
-
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
@@ -9,26 +8,28 @@ describe("Componente ListaProductos", () => {
     render(
       <ListaProductos
         productos={[]}
+        onEditar={vi.fn()}
         onEliminar={vi.fn()}
       />
     );
 
     expect(
-      screen.getByText(
-        "No hay productos registrados en el inventario."
-      )
+      screen.getByText("No hay productos registrados en el inventario.")
     ).toBeInTheDocument();
   });
 
-  it("muestra los productos y permite eliminarlos", async () => {
+  it("muestra los datos del producto y permite eliminarlo como administrador", async () => {
     const usuario = userEvent.setup();
     const mockEliminar = vi.fn();
+    const mockEditar = vi.fn();
 
     const productosPrueba = [
       {
         id: 1,
         nombre: "Batería Mapex",
-        categoriaNombre: "Baterías",
+        marca: "Mapex",
+        modelo: "Storm",
+        categoria: "Baterías",
         precio: 600000,
         stock: 3,
       },
@@ -37,20 +38,21 @@ describe("Componente ListaProductos", () => {
     render(
       <ListaProductos
         productos={productosPrueba}
+        onEditar={mockEditar}
         onEliminar={mockEliminar}
+        esAdministrador
       />
     );
 
+    expect(screen.getByText("Batería Mapex")).toBeInTheDocument();
+    expect(screen.getByText(/Mapex.*Storm.*Baterías/)).toBeInTheDocument();
     expect(
-      screen.getByText("Batería Mapex")
+      screen.getByText((contenido) => contenido.includes("600.000"))
     ).toBeInTheDocument();
+    expect(screen.getByText(/Stock:\s*3 unidades/)).toBeInTheDocument();
 
     expect(
-      screen.getByText("Baterías")
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText("Stock: 3 unidades")
+      screen.getByRole("button", { name: /editar/i })
     ).toBeInTheDocument();
 
     await usuario.click(
@@ -59,10 +61,5 @@ describe("Componente ListaProductos", () => {
 
     expect(mockEliminar).toHaveBeenCalledTimes(1);
     expect(mockEliminar).toHaveBeenCalledWith(1);
-
-    
-    expect(
-      screen.queryByRole("button", { name: /editar/i })
-    ).not.toBeInTheDocument();
   });
 });
