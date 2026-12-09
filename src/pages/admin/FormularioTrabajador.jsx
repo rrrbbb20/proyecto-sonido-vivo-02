@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Form, Button, Row, Col } from "react-bootstrap";
 
 const datosIniciales = {
@@ -10,31 +10,44 @@ const datosIniciales = {
   contrasena: "",
 };
 
-function FormularioTrabajador({
+function obtenerDatosIniciales(trabajadorEditando) {
+  if (!trabajadorEditando) {
+    return { ...datosIniciales };
+  }
+
+  return {
+    nombre: trabajadorEditando.nombre || "",
+    apellido: trabajadorEditando.apellido || "",
+    correo: trabajadorEditando.correo || "",
+    direccion: trabajadorEditando.direccion || "",
+    rol: trabajadorEditando.rol || "",
+    contrasena: "",
+  };
+}
+
+function FormularioTrabajador(props) {
+  const claveFormulario = props.trabajadorEditando
+    ? `trabajador-${props.trabajadorEditando.id}`
+    : "trabajador-nuevo";
+
+  return (
+    <FormularioTrabajadorControlado
+      key={claveFormulario}
+      {...props}
+    />
+  );
+}
+
+function FormularioTrabajadorControlado({
   onGuardar,
   onActualizar,
   trabajadorEditando,
   onCancelarEdicion,
 }) {
-  const [datos, setDatos] = useState(datosIniciales);
+  const [datos, setDatos] = useState(() =>
+    obtenerDatosIniciales(trabajadorEditando)
+  );
   const [errores, setErrores] = useState({});
-
-  useEffect(() => {
-    if (trabajadorEditando) {
-      setDatos({
-        nombre: trabajadorEditando.nombre,
-        apellido: trabajadorEditando.apellido,
-        correo: trabajadorEditando.correo,
-        direccion: trabajadorEditando.direccion,
-        rol: trabajadorEditando.rol,
-        contrasena: "",
-      });
-    } else {
-      setDatos(datosIniciales);
-    }
-
-    setErrores({});
-  }, [trabajadorEditando]);
 
   function cambiarCampo(evento) {
     const { name, value } = evento.target;
@@ -52,7 +65,8 @@ function FormularioTrabajador({
     }
 
     if (datos.apellido.trim().length < 3) {
-      nuevosErrores.apellido = "El apellido debe tener al menos 3 caracteres.";
+      nuevosErrores.apellido =
+        "El apellido debe tener al menos 3 caracteres.";
     }
 
     if (correo === "") {
@@ -95,7 +109,9 @@ function FormularioTrabajador({
       });
 
       if (!actualizado) {
-        setErrores({ correo: "Ya existe un trabajador con este correo." });
+        setErrores({
+          correo: "Ya existe un trabajador con este correo.",
+        });
         return;
       }
     } else {
@@ -108,12 +124,14 @@ function FormularioTrabajador({
       });
 
       if (!guardado) {
-        setErrores({ correo: "Ya existe un trabajador con este correo." });
+        setErrores({
+          correo: "Ya existe un trabajador con este correo.",
+        });
         return;
       }
     }
 
-    setDatos(datosIniciales);
+    setDatos({ ...datosIniciales });
     setErrores({});
   }
 
@@ -233,7 +251,11 @@ function FormularioTrabajador({
         </Button>
 
         {trabajadorEditando && (
-          <Button type="button" variant="secondary" onClick={onCancelarEdicion}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onCancelarEdicion}
+          >
             Cancelar edición
           </Button>
         )}

@@ -3,7 +3,7 @@ export async function procesarRespuesta(response, mensajePorDefecto) {
   const texto = await response.text();
   let result = null;
 
-  // Convertir la respuesta a JSON
+  // Convertir la respuesta a JSON cuando el cuerpo no está vacío
   if (texto.trim()) {
     try {
       result = JSON.parse(texto);
@@ -16,7 +16,7 @@ export async function procesarRespuesta(response, mensajePorDefecto) {
     }
   }
 
-  // Comprobar si ocurrió un error
+  // Comprobar si ocurrió un error en la respuesta HTTP o en el formato de la API
   if (!response.ok || result?.success === false) {
     const mensajeBackend =
       result?.message ||
@@ -48,6 +48,7 @@ export async function procesarRespuesta(response, mensajePorDefecto) {
 
 // Obtener encabezados de autenticación
 export function obtenerHeadersAuth(conJson = true, token = null) {
+  // Si la sesión no se puede leer, "sesion" conserva el valor null inicial
   let sesion = null;
 
   try {
@@ -55,7 +56,7 @@ export function obtenerHeadersAuth(conJson = true, token = null) {
       sessionStorage.getItem("sesionSonidoVivo") || "null"
     );
   } catch {
-    sesion = null;
+    // No hace falta asignar null aquí: ya es el valor inicial de "sesion"
   }
 
   const headers = {};
@@ -65,7 +66,7 @@ export function obtenerHeadersAuth(conJson = true, token = null) {
     headers["Content-Type"] = "application/json";
   }
 
-  // Obtener el token de la sesión o utilizar el recibido
+  // Usar el token recibido o, si no se recibió, el token guardado en la sesión
   const tokenFinal = token || sesion?.token;
 
   if (tokenFinal) {

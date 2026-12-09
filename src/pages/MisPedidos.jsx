@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Badge,
@@ -12,11 +12,7 @@ import {
 } from "react-bootstrap";
 import { listarMisPedidos } from "../services/pedidoService";
 
-const ESTADOS = [
-  "EN_PREPARACION",
-  "EN_CAMINO",
-  "ENTREGADO",
-];
+const ESTADOS = ["EN_PREPARACION", "EN_CAMINO", "ENTREGADO"];
 
 const ETIQUETAS_ESTADO = {
   EN_PREPARACION: "En preparación",
@@ -62,38 +58,58 @@ function formatoFecha(fecha) {
   return fechaConvertida.toLocaleString("es-CL");
 }
 
+async function obtenerPedidos(token) {
+  const respuesta = await listarMisPedidos(token);
+  return Array.isArray(respuesta) ? respuesta : [];
+}
+
 function MisPedidos({ sesion }) {
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [actualizando, setActualizando] = useState(false);
   const [error, setError] = useState("");
 
-  const cargarPedidos = useCallback(
-    async (esActualizacion = false) => {
-      try {
-        if (esActualizacion) {
-          setActualizando(true);
-        } else {
-          setCargando(true);
-        }
-
-        setError("");
-
-        const respuesta = await listarMisPedidos(sesion?.token);
-        setPedidos(Array.isArray(respuesta) ? respuesta : []);
-      } catch (errorCarga) {
-        setError(errorCarga.message);
-      } finally {
-        setCargando(false);
-        setActualizando(false);
-      }
-    },
-    [sesion?.token]
-  );
-
   useEffect(() => {
+    let componenteActivo = true;
+
+    async function cargarPedidos() {
+      try {
+        const respuesta = await obtenerPedidos(sesion?.token);
+
+        if (componenteActivo) {
+          setPedidos(respuesta);
+        }
+      } catch (errorCarga) {
+        if (componenteActivo) {
+          setError(errorCarga.message);
+        }
+      } finally {
+        if (componenteActivo) {
+          setCargando(false);
+        }
+      }
+    }
+
     cargarPedidos();
-  }, [cargarPedidos]);
+
+    return () => {
+      componenteActivo = false;
+    };
+  }, [sesion?.token]);
+
+  async function actualizarPedidos() {
+    try {
+      setActualizando(true);
+      setError("");
+
+      const respuesta = await obtenerPedidos(sesion?.token);
+      setPedidos(respuesta);
+    } catch (errorCarga) {
+      setError(errorCarga.message);
+    } finally {
+      setActualizando(false);
+    }
+  }
 
   return (
     <Container className="py-4">
@@ -107,7 +123,7 @@ function MisPedidos({ sesion }) {
 
         <Button
           variant="outline-primary"
-          onClick={() => cargarPedidos(true)}
+          onClick={actualizarPedidos}
           disabled={cargando || actualizando}
         >
           {actualizando ? (
@@ -131,9 +147,7 @@ function MisPedidos({ sesion }) {
           <p className="mt-2 mb-0">Cargando tus pedidos...</p>
         </div>
       ) : pedidos.length === 0 ? (
-        <Alert variant="info">
-          Todavía no tienes pedidos registrados.
-        </Alert>
+        <Alert variant="info">Todavía no tienes pedidos registrados.</Alert>
       ) : (
         <Row className="g-4">
           {pedidos.map((pedido) => {
@@ -156,8 +170,8 @@ function MisPedidos({ sesion }) {
                       <Badge
                         bg={obtenerColorEstado(pedido.estado)}
                         text={
-                          pedido.estado === "EN_PREPARACION"
-                            || pedido.estado === "EN_CAMINO"
+                          pedido.estado === "EN_PREPARACION" ||
+                          pedido.estado === "EN_CAMINO"
                             ? "dark"
                             : undefined
                         }
@@ -189,12 +203,10 @@ function MisPedidos({ sesion }) {
 
                     <Row className="mt-4 mb-3">
                       <Col sm={6} className="mb-2">
-                        <strong>Tipo de entrega:</strong>{" "}
-                        {pedido.tipoEntrega}
+                        <strong>Tipo de entrega:</strong> {pedido.tipoEntrega}
                       </Col>
                       <Col sm={6} className="mb-2">
-                        <strong>Total:</strong>{" "}
-                        {formatoMoneda(pedido.total)}
+                        <strong>Total:</strong> {formatoMoneda(pedido.total)}
                       </Col>
                       <Col xs={12}>
                         <strong>Dirección:</strong>{" "}
@@ -218,14 +230,11 @@ function MisPedidos({ sesion }) {
                           <tr key={detalle.id}>
                             <td>Producto #{detalle.productoId}</td>
                             <td>{detalle.cantidad}</td>
-                            <td>
-                              {formatoMoneda(detalle.precioUnitario)}
-                            </td>
+                            <td>{formatoMoneda(detalle.precioUnitario)}</td>
                             <td>
                               {formatoMoneda(
-                                detalle.subtotal
-                                  ?? detalle.precioUnitario
-                                    * detalle.cantidad
+                                detalle.subtotal ??
+                                  detalle.precioUnitario * detalle.cantidad
                               )}
                             </td>
                           </tr>

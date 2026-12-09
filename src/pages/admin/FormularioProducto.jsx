@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Form, Button, Row, Col } from "react-bootstrap";
 import { validarProducto } from "../../utils/validacionesInventarioProducto";
 
@@ -13,38 +13,60 @@ const datosIniciales = {
   imagen: "",
 };
 
-function FormularioProducto({
+function obtenerDatosIniciales(productoEditando) {
+  if (!productoEditando) {
+    return { ...datosIniciales };
+  }
+
+  return {
+    nombre: productoEditando.nombre || "",
+    categoria: productoEditando.categoria || "",
+    marca: productoEditando.marca || "",
+    modelo: productoEditando.modelo || "",
+    descripcionBreve: productoEditando.descripcionBreve || "",
+    precio: productoEditando.precio ?? "",
+    stock: productoEditando.stock ?? "",
+    imagen: productoEditando.imagen || "",
+  };
+}
+
+function FormularioProducto(props) {
+  const claveFormulario = props.productoEditando
+    ? `producto-${props.productoEditando.id}`
+    : "producto-nuevo";
+
+  return (
+    <FormularioProductoControlado
+      key={claveFormulario}
+      {...props}
+    />
+  );
+}
+
+function FormularioProductoControlado({
   onGuardar,
   onActualizar,
   productoEditando,
   onCancelarEdicion,
   guardando = false,
 }) {
-  const [datos, setDatos] = useState(datosIniciales);
+  const [datos, setDatos] = useState(() =>
+    obtenerDatosIniciales(productoEditando)
+  );
   const [errores, setErrores] = useState({});
-
-  useEffect(() => {
-    if (productoEditando) {
-      setDatos({
-        nombre: productoEditando.nombre || "",
-        categoria: productoEditando.categoria || "",
-        marca: productoEditando.marca || "",
-        modelo: productoEditando.modelo || "",
-        descripcionBreve: productoEditando.descripcionBreve || "",
-        precio: productoEditando.precio ?? "",
-        stock: productoEditando.stock ?? "",
-        imagen: productoEditando.imagen || "",
-      });
-    } else {
-      setDatos(datosIniciales);
-    }
-    setErrores({});
-  }, [productoEditando]);
 
   function cambiarCampo(evento) {
     const { name, value } = evento.target;
-    setDatos((prev) => ({ ...prev, [name]: value }));
-    setErrores((prev) => ({ ...prev, [name]: "" }));
+
+    setDatos((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrores((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
   }
 
   async function enviarFormulario(evento) {
@@ -73,7 +95,7 @@ function FormularioProducto({
       : await onGuardar(payload);
 
     if (exito) {
-      setDatos(datosIniciales);
+      setDatos({ ...datosIniciales });
       setErrores({});
     }
   }
@@ -196,7 +218,9 @@ function FormularioProducto({
 
         <Col xs={12}>
           <Form.Group>
-            <Form.Label htmlFor="descripcionBreve">Descripción breve</Form.Label>
+            <Form.Label htmlFor="descripcionBreve">
+              Descripción breve
+            </Form.Label>
             <Form.Control
               id="descripcionBreve"
               as="textarea"
@@ -228,8 +252,8 @@ function FormularioProducto({
           {guardando
             ? "Guardando..."
             : productoEditando
-            ? "Guardar cambios"
-            : "Registrar producto"}
+              ? "Guardar cambios"
+              : "Registrar producto"}
         </Button>
 
         {productoEditando && (

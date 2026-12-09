@@ -23,15 +23,15 @@ function App() {
   const [carrito, setCarrito] = useState(() => {
     try {
       const carritoGuardado = localStorage.getItem("carritoSonidoVivo");
-      return carritoGuardado ? JSON.parse(carritoGuardado) : [];
+      const carritoParseado = carritoGuardado
+        ? JSON.parse(carritoGuardado)
+        : [];
+
+      return Array.isArray(carritoParseado) ? carritoParseado : [];
     } catch {
       return [];
     }
   });
-
-  useEffect(() => {
-    localStorage.setItem("carritoSonidoVivo", JSON.stringify(carrito));
-  }, [carrito]);
 
   const [sesion, setSesion] = useState(() => {
     try {
@@ -62,34 +62,42 @@ function App() {
     cargarCatalogo();
   }, []);
 
+  // Conserva el carrito mientras carga el catálogo o si falla la conexión.
+  // Cuando los productos están disponibles, actualiza los datos y limita el stock.
+  const carritoSincronizado =
+    cargandoProductos || errorProductos
+      ? carrito
+      : carrito
+          .map((productoCarrito) => {
+            const productoInventario = productos.find(
+              (producto) => producto.id === productoCarrito.id
+            );
+
+            if (!productoInventario || productoInventario.stock <= 0) {
+              return null;
+            }
+
+            const cantidadActualizada =
+              productoCarrito.cantidad > productoInventario.stock
+                ? productoInventario.stock
+                : productoCarrito.cantidad;
+
+            return {
+              ...productoCarrito,
+              ...productoInventario,
+              cantidad: cantidadActualizada,
+            };
+          })
+          .filter((producto) => producto !== null);
+
   useEffect(() => {
-    setCarrito((carritoAnterior) => {
-      const carritoActualizado = carritoAnterior.map((productoCarrito) => {
-        const productoInventario = productos.find(
-          (producto) => producto.id === productoCarrito.id
-        );
+    localStorage.setItem(
+      "carritoSonidoVivo",
+      JSON.stringify(carritoSincronizado)
+    );
+  }, [carritoSincronizado]);
 
-        if (!productoInventario || productoInventario.stock <= 0) {
-          return null;
-        }
-
-        const cantidadActualizada =
-          productoCarrito.cantidad > productoInventario.stock
-            ? productoInventario.stock
-            : productoCarrito.cantidad;
-
-        return {
-          ...productoCarrito,
-          ...productoInventario,
-          cantidad: cantidadActualizada,
-        };
-      });
-
-      return carritoActualizado.filter((producto) => producto !== null);
-    });
-  }, [productos]);
-
-  const cantidadCarrito = carrito.reduce(
+  const cantidadCarrito = carritoSincronizado.reduce(
     (total, producto) => total + producto.cantidad,
     0
   );
@@ -115,7 +123,7 @@ function App() {
             element={
               <Inicio
                 productos={productos}
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
               />
             }
@@ -131,7 +139,7 @@ function App() {
             element={
               <Catalogo
                 productos={productos}
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
               />
             }
@@ -139,7 +147,12 @@ function App() {
 
           <Route
             path="/carrito"
-            element={<Carrito carrito={carrito} setCarrito={setCarrito} />}
+            element={
+              <Carrito
+                carrito={carritoSincronizado}
+                setCarrito={setCarrito}
+              />
+            }
           />
 
           <Route
@@ -222,7 +235,7 @@ function App() {
             path="/confirmacion"
             element={
               <Confirmacion
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
                 setProductos={setProductos}
                 sesion={sesion}
@@ -238,7 +251,7 @@ function App() {
             element={
               <DetalleProducto
                 productos={productos}
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
                 cargando={cargandoProductos}
               />
