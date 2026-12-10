@@ -1,272 +1,267 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
-import Admin from './Admin'
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import Admin from "./Admin";
+import { registrarTrabajador } from "../../services/authService";
 
-// Pruebas del módulo de administración
-describe('Admin', () => {
-  it('no permite registrar trabajadores con correos repetidos', () => {
-    // Prepara un trabajador que ya está registrado
-    const trabajadores = [
-      {
-        id: 1,
-        nombre: 'Juan',
-        apellido: 'Pérez',
-        correo: 'juan@correo.cl',
-        direccion: 'Calle Principal 123',
-        rol: 'vendedor'
-      }
-    ]
+vi.mock("../../services/authService", () => ({
+  registrarTrabajador: vi.fn(),
+}));
 
+const sesionAdmin = {
+  token: "token-admin-de-prueba",
+  rol: "ADMINISTRADOR",
+};
+
+function renderAdmin() {
+  return render(
+    <MemoryRouter>
+      <Admin sesion={sesionAdmin} />
+    </MemoryRouter>
+  );
+}
+
+function completarFormularioTrabajador({
+  nombre = "Pedro",
+  apellido = "González",
+  correo = "pedro@correo.cl",
+  direccion = "Calle Nueva 456",
+  rol = "vendedor",
+  contrasena = "12345678",
+} = {}) {
+  fireEvent.change(document.querySelector('[name="nombre"]'), {
+    target: { value: nombre },
+  });
+  fireEvent.change(document.querySelector('[name="apellido"]'), {
+    target: { value: apellido },
+  });
+  fireEvent.change(document.querySelector('[name="correo"]'), {
+    target: { value: correo },
+  });
+  fireEvent.change(document.querySelector('[name="direccion"]'), {
+    target: { value: direccion },
+  });
+  fireEvent.change(document.querySelector('[name="rol"]'), {
+    target: { value: rol },
+  });
+  fireEvent.change(document.querySelector('[name="contrasena"]'), {
+    target: { value: contrasena },
+  });
+}
+
+describe("Admin", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it("no permite registrar trabajadores con correos repetidos", async () => {
     localStorage.setItem(
-      'trabajadoresSonidoVivo',
-      JSON.stringify(trabajadores)
-    )
+      "trabajadoresSonidoVivo",
+      JSON.stringify([
+        {
+          id: 1,
+          nombre: "Juan",
+          apellido: "Pérez",
+          correo: "juan@correo.cl",
+          direccion: "Calle Principal 123",
+          rol: "vendedor",
+        },
+      ])
+    );
 
-    render(<Admin />)
+    renderAdmin();
+    completarFormularioTrabajador({ correo: "juan@correo.cl" });
 
-    // Completa el formulario con un correo repetido
-    fireEvent.change(document.querySelector('[name="nombre"]'), {
-      target: { value: 'Pedro' }
-    })
-
-    fireEvent.change(document.querySelector('[name="apellido"]'), {
-      target: { value: 'González' }
-    })
-
-    fireEvent.change(document.querySelector('[name="correo"]'), {
-      target: { value: 'juan@correo.cl' }
-    })
-
-    fireEvent.change(document.querySelector('[name="direccion"]'), {
-      target: { value: 'Calle Nueva 456' }
-    })
-
-    fireEvent.change(document.querySelector('[name="rol"]'), {
-      target: { value: 'administrador' }
-    })
-
-    fireEvent.change(document.querySelector('[name="contrasena"]'), {
-      target: { value: '12345678' }
-    })
-
-    // Intenta registrar al nuevo trabajador
     fireEvent.click(
-      screen.getByRole('button', { name: 'Registrar trabajador' })
-    )
+      screen.getByRole("button", { name: /registrar trabajador/i })
+    );
 
-    // Comprueba que se muestra el mensaje de error
     expect(
-      screen.getByText('Ya existe un trabajador con este correo.')
-    ).toBeInTheDocument()
-  })
+      await screen.findByText("Ya existe un trabajador con este correo.")
+    ).toBeInTheDocument();
 
-  it('registra un trabajador nuevo y lo guarda en localStorage', () => {
-    // Comienza con una lista vacía
-    localStorage.removeItem('trabajadoresSonidoVivo')
+    expect(registrarTrabajador).not.toHaveBeenCalled();
+  });
 
-    render(<Admin />)
+  it("registra el trabajador mediante Auth y lo guarda sin contraseña", async () => {
+    registrarTrabajador.mockResolvedValue({ idUsuario: 25 });
 
-    // Completa los datos del trabajador
-    fireEvent.change(document.querySelector('[name="nombre"]'), {
-      target: { value: 'Pedro' }
-    })
+    renderAdmin();
+    completarFormularioTrabajador();
 
-    fireEvent.change(document.querySelector('[name="apellido"]'), {
-      target: { value: 'González' }
-    })
-
-    fireEvent.change(document.querySelector('[name="correo"]'), {
-      target: { value: 'pedro@correo.cl' }
-    })
-
-    fireEvent.change(document.querySelector('[name="direccion"]'), {
-      target: { value: 'Calle Nueva 456' }
-    })
-
-    fireEvent.change(document.querySelector('[name="rol"]'), {
-      target: { value: 'vendedor' }
-    })
-
-    fireEvent.change(document.querySelector('[name="contrasena"]'), {
-      target: { value: '12345678' }
-    })
-
-    // Registra al trabajador
     fireEvent.click(
-      screen.getByRole('button', { name: 'Registrar trabajador' })
-    )
+      screen.getByRole("button", { name: /registrar trabajador/i })
+    );
 
-    // Comprueba los datos almacenados
-    const trabajadores = JSON.parse(
-      localStorage.getItem('trabajadoresSonidoVivo')
-    )
+    await waitFor(() => {
+      expect(registrarTrabajador).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: "Pedro",
+          apellido: "González",
+          correo: "pedro@correo.cl",
+          direccion: "Calle Nueva 456",
+          rol: "vendedor",
+          contrasena: "12345678",
+        }),
+        "token-admin-de-prueba"
+      );
+    });
 
-    expect(trabajadores).toHaveLength(1)
-    expect(trabajadores[0].id).toBe(1)
-    expect(trabajadores[0].nombre).toBe('Pedro')
-    expect(trabajadores[0].correo).toBe('pedro@correo.cl')
+    await waitFor(() => {
+      const trabajadores = JSON.parse(
+        localStorage.getItem("trabajadoresSonidoVivo")
+      );
 
-    // La contraseña no debe quedar almacenada
-    expect(trabajadores[0]).not.toHaveProperty('contrasena')
-  })
+      expect(trabajadores).toHaveLength(1);
+      expect(trabajadores[0]).toMatchObject({
+        id: 25,
+        nombre: "Pedro",
+        correo: "pedro@correo.cl",
+      });
+      expect(trabajadores[0]).not.toHaveProperty("contrasena");
+    });
+  });
 
-  it('elimina un trabajador y actualiza localStorage', () => {
-    // Prepara dos trabajadores registrados
-    const trabajadores = [
-      {
-        id: 1,
-        nombre: 'Juan',
-        apellido: 'Pérez',
-        correo: 'juan@correo.cl',
-        direccion: 'Calle Principal 123',
-        rol: 'vendedor'
-      },
-      {
-        id: 2,
-        nombre: 'Pedro',
-        apellido: 'González',
-        correo: 'pedro@correo.cl',
-        direccion: 'Calle Nueva 456',
-        rol: 'administrador'
-      }
-    ]
-
+  it("elimina un trabajador y actualiza localStorage", () => {
     localStorage.setItem(
-      'trabajadoresSonidoVivo',
-      JSON.stringify(trabajadores)
-    )
+      "trabajadoresSonidoVivo",
+      JSON.stringify([
+        {
+          id: 1,
+          nombre: "Juan",
+          apellido: "Pérez",
+          correo: "juan@correo.cl",
+          direccion: "Calle Principal 123",
+          rol: "vendedor",
+        },
+        {
+          id: 2,
+          nombre: "Pedro",
+          apellido: "González",
+          correo: "pedro@correo.cl",
+          direccion: "Calle Nueva 456",
+          rol: "administrador",
+        },
+      ])
+    );
 
-    render(<Admin />)
+    renderAdmin();
 
-    // Comprueba que ambos trabajadores aparecen
-    expect(screen.getByText('Juan Pérez')).toBeInTheDocument()
-    expect(screen.getByText('Pedro González')).toBeInTheDocument()
+    expect(screen.getByText("Juan Pérez")).toBeInTheDocument();
+    expect(screen.getByText("Pedro González")).toBeInTheDocument();
 
-    // Elimina al primer trabajador
-    fireEvent.click(screen.getAllByRole('button', { name: 'Eliminar' })[0])
+    fireEvent.click(screen.getAllByRole("button", { name: /eliminar/i })[0]);
 
-    // Comprueba que Juan desaparece de la lista
-    expect(screen.queryByText('Juan Pérez')).not.toBeInTheDocument()
-    expect(screen.getByText('Pedro González')).toBeInTheDocument()
+    expect(screen.queryByText("Juan Pérez")).not.toBeInTheDocument();
+    expect(screen.getByText("Pedro González")).toBeInTheDocument();
 
-    // Comprueba que localStorage también se actualizó
     const guardados = JSON.parse(
-      localStorage.getItem('trabajadoresSonidoVivo')
-    )
+      localStorage.getItem("trabajadoresSonidoVivo")
+    );
 
-    expect(guardados).toHaveLength(1)
-    expect(guardados[0].id).toBe(2)
-  })
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0].id).toBe(2);
+  });
 
-  it('edita un trabajador y guarda sus cambios', () => {
-    // Prepara un trabajador registrado
-    const trabajadores = [
-      {
-        id: 1,
-        nombre: 'Juan',
-        apellido: 'Pérez',
-        correo: 'juan@correo.cl',
-        direccion: 'Calle Principal 123',
-        rol: 'vendedor'
-      }
-    ]
+  it("edita un trabajador y guarda sus cambios", async () => {
+    const usuario = userEvent.setup();
 
     localStorage.setItem(
-      'trabajadoresSonidoVivo',
-      JSON.stringify(trabajadores)
-    )
+      "trabajadoresSonidoVivo",
+      JSON.stringify([
+        {
+          id: 1,
+          nombre: "Juan",
+          apellido: "Pérez",
+          correo: "juan@correo.cl",
+          direccion: "Calle Principal 123",
+          rol: "vendedor",
+        },
+      ])
+    );
 
-    render(<Admin />)
+    renderAdmin();
 
-    // Selecciona el trabajador para editar
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Editar' })
-    )
+    await usuario.click(screen.getByRole("button", { name: /editar/i }));
 
-    // Comprueba que el formulario cambió a modo edición
     expect(
-      screen.getByRole('heading', { name: 'Editar trabajador' })
-    ).toBeInTheDocument()
+      screen.getByRole("heading", { name: /editar trabajador/i })
+    ).toBeInTheDocument();
 
-    // Modifica el nombre y la dirección
-    fireEvent.change(document.querySelector('[name="nombre"]'), {
-      target: { value: 'Juan Carlos' }
-    })
+    const campoNombre = document.querySelector('[name="nombre"]');
+    const campoDireccion = document.querySelector('[name="direccion"]');
 
-    fireEvent.change(document.querySelector('[name="direccion"]'), {
-      target: { value: 'Nueva Dirección 456' }
-    })
+    await usuario.clear(campoNombre);
+    await usuario.type(campoNombre, "Juan Carlos");
 
-    // Guarda los cambios
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Guardar cambios' })
-    )
+    await usuario.clear(campoDireccion);
+    await usuario.type(campoDireccion, "Nueva Dirección 456");
 
-    // Comprueba que se actualizaron los datos en pantalla
-    expect(screen.getByText('Juan Carlos Pérez')).toBeInTheDocument()
+    await usuario.click(
+      screen.getByRole("button", { name: /guardar cambios/i })
+    );
 
-    // Comprueba que localStorage contiene los datos actualizados
-    const guardados = JSON.parse(
-      localStorage.getItem('trabajadoresSonidoVivo')
-    )
+    expect(await screen.findByText("Juan Carlos Pérez")).toBeInTheDocument();
 
-    expect(guardados).toHaveLength(1)
-    expect(guardados[0].id).toBe(1)
-    expect(guardados[0].nombre).toBe('Juan Carlos')
-    expect(guardados[0].direccion).toBe('Nueva Dirección 456')
-  })
+    await waitFor(() => {
+      const guardados = JSON.parse(
+        localStorage.getItem("trabajadoresSonidoVivo")
+      );
 
-  it('cancela la edición sin modificar al trabajador', () => {
-    // Prepara un trabajador registrado
-    const trabajadores = [
-      {
+      expect(guardados).toHaveLength(1);
+      expect(guardados[0]).toMatchObject({
         id: 1,
-        nombre: 'Juan',
-        apellido: 'Pérez',
-        correo: 'juan@correo.cl',
-        direccion: 'Calle Principal 123',
-        rol: 'vendedor'
-      }
-    ]
+        nombre: "Juan Carlos",
+        direccion: "Nueva Dirección 456",
+      });
+    });
+  });
 
+  it("cancela la edición sin modificar al trabajador", () => {
     localStorage.setItem(
-      'trabajadoresSonidoVivo',
-      JSON.stringify(trabajadores)
-    )
+      "trabajadoresSonidoVivo",
+      JSON.stringify([
+        {
+          id: 1,
+          nombre: "Juan",
+          apellido: "Pérez",
+          correo: "juan@correo.cl",
+          direccion: "Calle Principal 123",
+          rol: "vendedor",
+        },
+      ])
+    );
 
-    render(<Admin />)
+    renderAdmin();
 
-    // Selecciona al trabajador para editar
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Editar' })
-    )
+    fireEvent.click(screen.getByRole("button", { name: /editar/i }));
 
-    // Modifica el nombre, pero sin guardar
     fireEvent.change(document.querySelector('[name="nombre"]'), {
-      target: { value: 'Juan Carlos' }
-    })
+      target: { value: "Juan Carlos" },
+    });
 
-    // Cancela la edición
     fireEvent.click(
-      screen.getByRole('button', { name: 'Cancelar edición' })
-    )
+      screen.getByRole("button", { name: /cancelar edición/i })
+    );
 
-    // Comprueba que volvió al formulario de registro
     expect(
-      screen.getByRole('heading', { name: 'Registrar trabajador' })
-    ).toBeInTheDocument()
+      screen.getByRole("heading", { name: /registrar trabajador/i })
+    ).toBeInTheDocument();
 
-    // Comprueba que el formulario quedó limpio
-    expect(
-      document.querySelector('[name="nombre"]')
-    ).toHaveValue('')
+    expect(document.querySelector('[name="nombre"]')).toHaveValue("");
 
-    // Comprueba que los datos originales no cambiaron
     const guardados = JSON.parse(
-      localStorage.getItem('trabajadoresSonidoVivo')
-    )
+      localStorage.getItem("trabajadoresSonidoVivo")
+    );
 
-    expect(guardados).toHaveLength(1)
-    expect(guardados[0].nombre).toBe('Juan')
-  })
-})
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0].nombre).toBe("Juan");
+  });
+});

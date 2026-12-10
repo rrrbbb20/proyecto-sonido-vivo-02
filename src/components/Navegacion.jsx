@@ -6,12 +6,15 @@ function Navegacion({ cantidadCarrito, sesion, setSesion }) {
 
   const esPersonal =
     sesion?.rol === "ADMINISTRADOR" || sesion?.rol === "VENDEDOR";
+  const esCliente = sesion?.rol === "CLIENTE";
 
   function cerrarSesion() {
     sessionStorage.removeItem("sesionSonidoVivo");
+
     if (setSesion) {
       setSesion(null);
     }
+
     navegar("/");
   }
 
@@ -26,18 +29,50 @@ function Navegacion({ cantidadCarrito, sesion, setSesion }) {
 
         <Navbar.Collapse id="menu-principal">
           <Nav className="ms-auto gap-3 align-items-center">
-            <NavLink className="nav-link text-dark" to="/">Inicio</NavLink>
-            <NavLink className="nav-link text-dark" to="/catalogo">Catálogo</NavLink>
-            <NavLink className="nav-link text-dark" to="/ubicacion">Ubicación</NavLink>
-            <NavLink className="nav-link text-dark" to="/contacto">Contacto</NavLink>
+            <NavLink className="nav-link text-dark" to="/">
+              Inicio
+            </NavLink>
+
+            <NavLink className="nav-link text-dark" to="/catalogo">
+              Catálogo
+            </NavLink>
+
+            <NavLink className="nav-link text-dark" to="/ubicacion">
+              Ubicación
+            </NavLink>
+
+            <NavLink className="nav-link text-dark" to="/contacto">
+              Contacto
+            </NavLink>
 
             <NavLink className="nav-link text-dark" to="/carrito">
               Carrito ({cantidadCarrito})
             </NavLink>
 
+            {esCliente && (
+              <NavLink
+                className="nav-link fw-semibold text-success"
+                to="/mis-pedidos"
+              >
+                Mis pedidos
+              </NavLink>
+            )}
+
             {esPersonal && (
-              <NavLink className="nav-link fw-semibold text-primary" to="/admin/panel">
+              <NavLink
+                className="nav-link fw-semibold text-primary"
+                to="/admin/panel"
+              >
                 Panel Admin
+              </NavLink>
+            )}
+
+            {esPersonal && (
+              <NavLink
+                className="nav-link fw-semibold text-success"
+                to="/admin/pedidos"
+              >
+                Pedidos
               </NavLink>
             )}
 
@@ -46,7 +81,12 @@ function Navegacion({ cantidadCarrito, sesion, setSesion }) {
                 <span className="small text-muted">
                   Hola, <strong>{sesion.nombre || sesion.correo}</strong>
                 </span>
-                <Button variant="outline-danger" size="sm" onClick={cerrarSesion}>
+
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  onClick={cerrarSesion}
+                >
                   Salir
                 </Button>
               </div>

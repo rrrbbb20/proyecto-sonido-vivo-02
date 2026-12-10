@@ -1,22 +1,45 @@
-import { render, screen, act } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Registro from "./Registro";
+import { registrarClientePerfil } from "../services/clienteService";
 
-afterEach(() => {
-  vi.useRealTimers();
-});
+vi.mock("../services/clienteService", () => ({
+  registrarClientePerfil: vi.fn(),
+}));
+
+function renderRegistro({ setSesion = vi.fn() } = {}) {
+  render(
+    <MemoryRouter initialEntries={["/registro"]}>
+      <Routes>
+        <Route
+          path="/registro"
+          element={<Registro sesion={null} setSesion={setSesion} />}
+        />
+        <Route path="/" element={<h1>Inicio</h1>} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  return setSesion;
+}
 
 describe("Componente Registro", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+    vi.useRealTimers();
+  });
+
   it("muestra errores visuales al enviar el formulario vacío", async () => {
     const usuario = userEvent.setup();
 
-    render(
-      <MemoryRouter>
-        <Registro usuarios={[]} setUsuarios={vi.fn()} />
-      </MemoryRouter>
-    );
+    renderRegistro();
 
     await usuario.click(
       screen.getByRole("button", { name: /registrarme/i })
@@ -27,25 +50,27 @@ describe("Componente Registro", () => {
     expect(
       screen.getByText("Debes aceptar los términos y condiciones.")
     ).toBeInTheDocument();
+
+    expect(registrarClientePerfil).not.toHaveBeenCalled();
   });
 
-  it("registra un usuario válido, limpia el formulario y redirige al inicio", async () => {
+  it("registra un cliente, inicia su sesión, limpia el formulario y redirige al inicio", async () => {
     const usuario = userEvent.setup();
-    const setUsuarios = vi.fn();
+    const setSesion = vi.fn();
 
-    render(
-      <MemoryRouter initialEntries={["/registro"]}>
-        <Routes>
-          <Route
-            path="/registro"
-            element={
-              <Registro usuarios={[]} setUsuarios={setUsuarios} />
-            }
-          />
-          <Route path="/" element={<h1>Inicio</h1>} />
-        </Routes>
-      </MemoryRouter>
-    );
+    registrarClientePerfil.mockResolvedValue({
+      id: 1,
+      usuarioId: 2,
+      nombre: "Ana",
+      apellido: "Pérez",
+      rut: "12345678-5",
+      telefono: "912345678",
+      correo: "ana@ejemplo.cl",
+      rol: "CLIENTE",
+      token: "token-cliente-de-prueba",
+    });
+
+    renderRegistro({ setSesion });
 
     await usuario.type(screen.getByLabelText("Nombre"), "  Ana  ");
     await usuario.type(screen.getByLabelText("Apellido"), " Pérez ");
@@ -65,47 +90,62 @@ describe("Componente Registro", () => {
       screen.getByRole("button", { name: /registrarme/i })
     );
 
-    // Comprobamos que se intentó actualizar la lista de usuarios.
-    expect(setUsuarios).toHaveBeenCalledTimes(1);
-    expect(setUsuarios).toHaveBeenCalledWith(expect.any(Function));
-
-    // Comprobamos el usuario que se agregaría a la lista.
-    const actualizarUsuarios = setUsuarios.mock.calls[0][0];
-
-    const usuariosAnteriores = [
-      { nombre: "Usuario existente", rol: "cliente" },
-    ];
-
-    expect(actualizarUsuarios(usuariosAnteriores)).toEqual([
-      { nombre: "Usuario existente", rol: "cliente" },
-      {
+    await waitFor(() => {
+      expect(registrarClientePerfil).toHaveBeenCalledWith({
         nombre: "Ana",
         apellido: "Pérez",
         rut: "12345678-5",
         correo: "ana@ejemplo.cl",
         telefono: "912345678",
         contrasena: "Clave123",
-        rol: "cliente",
-      },
-    ]);
+      });
+    });
 
-    // Comprobamos el mensaje de éxito.
+    await waitFor(() => {
+      expect(setSesion).toHaveBeenCalledWith({
+        idUsuario: 2,
+        clienteId: 1,
+        nombre: "Ana",
+        apellido: "Pérez",
+        correo: "ana@ejemplo.cl",
+        rol: "CLIENTE",
+        token: "token-cliente-de-prueba",
+      });
+    });
+
+    expect(
+      JSON.parse(sessionStorage.getItem("sesionSonidoVivo"))
+    ).toEqual({
+      idUsuario: 2,
+      clienteId: 1,
+      nombre: "Ana",
+      apellido: "Pérez",
+      correo: "ana@ejemplo.cl",
+      rol: "CLIENTE",
+      token: "token-cliente-de-prueba",
+    });
+
     expect(screen.getByRole("status")).toHaveTextContent(
       "¡Registro completado correctamente! Redirigiendo..."
     );
 
-    // Comprobamos que los campos se hayan limpiado.
     expect(screen.getByLabelText("Nombre")).toHaveValue("");
     expect(screen.getByLabelText("Apellido")).toHaveValue("");
     expect(screen.getByLabelText("RUT")).toHaveValue("");
     expect(screen.getByLabelText("Correo electrónico")).toHaveValue("");
     expect(screen.getByLabelText("Teléfono")).toHaveValue("");
     expect(screen.getByLabelText("Contraseña")).toHaveValue("");
-
     expect(
       screen.getByLabelText("Acepto los términos y condiciones")
     ).not.toBeChecked();
 
-
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole("heading", { name: "Inicio" })
+        ).toBeInTheDocument();
+      },
+      { timeout: 2500 }
+    );
   });
 });

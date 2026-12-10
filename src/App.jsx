@@ -10,26 +10,29 @@ import Confirmacion from "./pages/Confirmacion";
 import Contacto from "./pages/Contacto";
 import Ubicacion from "./pages/Ubicacion";
 import Login from "./pages/Login";
+import MisPedidos from "./pages/MisPedidos";
 import LoginAdmin from "./pages/admin/LoginAdmin";
 import PanelAdmin from "./pages/admin/PanelAdmin";
 import Admin from "./pages/admin/Admin";
 import AdminProductos from "./pages/admin/AdminProductos";
+import AdminPedidos from "./pages/admin/AdminPedidos";
 import DetalleProducto from "./pages/DetalleProducto";
 import { listarProductos } from "./services/productoService";
 
 function App() {
-  // Recupera el carrito guardado al cargar la aplicación
   const [carrito, setCarrito] = useState(() => {
-    const carritoGuardado = localStorage.getItem("carritoSonidoVivo");
-    return carritoGuardado ? JSON.parse(carritoGuardado) : [];
+    try {
+      const carritoGuardado = localStorage.getItem("carritoSonidoVivo");
+      const carritoParseado = carritoGuardado
+        ? JSON.parse(carritoGuardado)
+        : [];
+
+      return Array.isArray(carritoParseado) ? carritoParseado : [];
+    } catch {
+      return [];
+    }
   });
 
-  // Mantiene el carrito sincronizado con localStorage
-  useEffect(() => {
-    localStorage.setItem("carritoSonidoVivo", JSON.stringify(carrito));
-  }, [carrito]);
-
-  // Sesión JWT en sessionStorage
   const [sesion, setSesion] = useState(() => {
     try {
       const guardada = sessionStorage.getItem("sesionSonidoVivo");
@@ -39,7 +42,6 @@ function App() {
     }
   });
 
-  // ESTADO DE PRODUCTOS cargado desde ms-producto (puerto 8090)
   const [productos, setProductos] = useState([]);
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [errorProductos, setErrorProductos] = useState("");
@@ -60,40 +62,45 @@ function App() {
     cargarCatalogo();
   }, []);
 
-  // Sincroniza los productos del carrito cuando cambia el inventario
+  // Conserva el carrito mientras carga el catálogo o si falla la conexión.
+  // Cuando los productos están disponibles, actualiza los datos y limita el stock.
+  const carritoSincronizado =
+    cargandoProductos || errorProductos
+      ? carrito
+      : carrito
+          .map((productoCarrito) => {
+            const productoInventario = productos.find(
+              (producto) => producto.id === productoCarrito.id
+            );
+
+            if (!productoInventario || productoInventario.stock <= 0) {
+              return null;
+            }
+
+            const cantidadActualizada =
+              productoCarrito.cantidad > productoInventario.stock
+                ? productoInventario.stock
+                : productoCarrito.cantidad;
+
+            return {
+              ...productoCarrito,
+              ...productoInventario,
+              cantidad: cantidadActualizada,
+            };
+          })
+          .filter((producto) => producto !== null);
+
   useEffect(() => {
-    setCarrito((carritoAnterior) => {
-      const carritoActualizado = carritoAnterior.map((productoCarrito) => {
-        const productoInventario = productos.find(
-          (producto) => producto.id === productoCarrito.id
-        );
+    localStorage.setItem(
+      "carritoSonidoVivo",
+      JSON.stringify(carritoSincronizado)
+    );
+  }, [carritoSincronizado]);
 
-        if (!productoInventario || productoInventario.stock <= 0) {
-          return null;
-        }
-
-        const cantidadActualizada =
-          productoCarrito.cantidad > productoInventario.stock
-            ? productoInventario.stock
-            : productoCarrito.cantidad;
-
-        return {
-          ...productoCarrito,
-          ...productoInventario,
-          cantidad: cantidadActualizada,
-        };
-      });
-
-      return carritoActualizado.filter((producto) => producto !== null);
-    });
-  }, [productos]);
-
-  // Calcula la cantidad total de unidades del carrito
-  let cantidadCarrito = 0;
-
-  for (const producto of carrito) {
-    cantidadCarrito = cantidadCarrito + producto.cantidad;
-  }
+  const cantidadCarrito = carritoSincronizado.reduce(
+    (total, producto) => total + producto.cantidad,
+    0
+  );
 
   return (
     <>
@@ -116,39 +123,57 @@ function App() {
             element={
               <Inicio
                 productos={productos}
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
               />
             }
           />
+
           <Route
             path="/registro"
             element={<Registro sesion={sesion} setSesion={setSesion} />}
           />
+
           <Route
             path="/catalogo"
             element={
               <Catalogo
                 productos={productos}
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
               />
             }
           />
+
           <Route
             path="/carrito"
-            element={<Carrito carrito={carrito} setCarrito={setCarrito} />}
+            element={
+              <Carrito
+                carrito={carritoSincronizado}
+                setCarrito={setCarrito}
+              />
+            }
           />
+
           <Route
             path="/login"
             element={<Login sesion={sesion} setSesion={setSesion} />}
           />
 
-          {/* Rutas administrativas protegidas */}
+          <Route
+            path="/mis-pedidos"
+            element={
+              <RutaProtegida sesion={sesion} rolesPermitidos={["CLIENTE"]}>
+                <MisPedidos sesion={sesion} />
+              </RutaProtegida>
+            }
+          />
+
           <Route
             path="/admin/login"
             element={<LoginAdmin sesion={sesion} setSesion={setSesion} />}
           />
+
           <Route
             path="/admin/panel"
             element={
@@ -160,6 +185,7 @@ function App() {
               </RutaProtegida>
             }
           />
+
           <Route
             path="/admin/productos"
             element={
@@ -175,27 +201,48 @@ function App() {
               </RutaProtegida>
             }
           />
+
+          <Route
+            path="/admin/pedidos"
+            element={
+              <RutaProtegida
+                sesion={sesion}
+                rolesPermitidos={["VENDEDOR", "ADMINISTRADOR"]}
+              >
+                <AdminPedidos sesion={sesion} />
+              </RutaProtegida>
+            }
+          />
+
           <Route
             path="/admin/trabajadores"
             element={
-              <RutaProtegida sesion={sesion} rolesPermitidos={["ADMINISTRADOR"]}>
+              <RutaProtegida
+                sesion={sesion}
+                rolesPermitidos={["ADMINISTRADOR"]}
+              >
                 <Admin sesion={sesion} />
               </RutaProtegida>
             }
           />
-          <Route path="/admin" element={<Navigate to="/admin/panel" replace />} />
+
+          <Route
+            path="/admin"
+            element={<Navigate to="/admin/panel" replace />}
+          />
 
           <Route
             path="/confirmacion"
             element={
               <Confirmacion
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
                 setProductos={setProductos}
                 sesion={sesion}
               />
             }
           />
+
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/ubicacion" element={<Ubicacion />} />
 
@@ -204,7 +251,7 @@ function App() {
             element={
               <DetalleProducto
                 productos={productos}
-                carrito={carrito}
+                carrito={carritoSincronizado}
                 setCarrito={setCarrito}
                 cargando={cargandoProductos}
               />

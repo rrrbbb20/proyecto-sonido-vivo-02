@@ -7,9 +7,11 @@ function PanelAdmin({ sesion, setSesion }) {
 
   function cerrarSesion() {
     sessionStorage.removeItem("sesionSonidoVivo");
+
     if (setSesion) {
       setSesion(null);
     }
+
     navegar("/admin/login");
   }
 
@@ -41,8 +43,11 @@ function PanelAdmin({ sesion, setSesion }) {
                 </Badge>
                 <h2 className="h4 fw-bold">Gestionar Catálogo</h2>
                 <p className="text-muted mb-0">
-                  Agrega nuevos instrumentos, actualiza precios o stock disponible
-                  {esAdministrador ? " y elimina productos del catálogo." : "."}
+                  Agrega nuevos instrumentos, actualiza precios o stock
+                  disponible
+                  {esAdministrador
+                    ? " y elimina productos del catálogo."
+                    : "."}
                 </p>
               </div>
 
@@ -52,6 +57,32 @@ function PanelAdmin({ sesion, setSesion }) {
                   className="btn btn-primary w-100 fw-semibold"
                 >
                   Ir a Gestionar Catálogo
+                </Link>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+
+        <Col xs={12} md={6}>
+          <Card className="h-100 shadow-sm border-0 rounded-4">
+            <Card.Body className="p-4 d-flex flex-column">
+              <div className="mb-3">
+                <Badge bg="success" className="mb-2">
+                  Ventas
+                </Badge>
+                <h2 className="h4 fw-bold">Gestionar pedidos</h2>
+                <p className="text-muted mb-0">
+                  Consulta los pedidos registrados y revisa los productos de
+                  cada compra.
+                </p>
+              </div>
+
+              <div className="mt-auto pt-3">
+                <Link
+                  to="/admin/pedidos"
+                  className="btn btn-success w-100 fw-semibold"
+                >
+                  Ver pedidos
                 </Link>
               </div>
             </Card.Body>
