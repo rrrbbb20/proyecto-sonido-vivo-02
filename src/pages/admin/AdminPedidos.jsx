@@ -194,7 +194,7 @@ function AdminPedidos({ sesion }) {
           </Spinner>
           <p className="mt-2 mb-0">Cargando pedidos...</p>
         </div>
-      ) : pedidos.length === 0 ? (
+      ) : error ? null : pedidos.length === 0 ? (
         <Alert variant="info">Todavía no hay pedidos registrados.</Alert>
       ) : (
         <Table responsive bordered hover className="align-middle">
