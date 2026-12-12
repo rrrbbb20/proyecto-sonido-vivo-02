@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Navegacion from "./components/Navegacion";
 import RutaProtegida from "./components/RutaProtegida";
 import Inicio from "./pages/Inicio";
@@ -19,7 +19,34 @@ import AdminPedidos from "./pages/admin/AdminPedidos";
 import DetalleProducto from "./pages/DetalleProducto";
 import { listarProductos } from "./services/productoService";
 
+function obtenerTituloPagina(pathname) {
+  const titulos = {
+    "/": "Inicio",
+    "/registro": "Registro",
+    "/catalogo": "Catálogo",
+    "/carrito": "Carrito",
+    "/login": "Iniciar sesión",
+    "/mis-pedidos": "Mis pedidos",
+    "/admin/login": "Acceso de administración",
+    "/admin/panel": "Panel de administración",
+    "/admin/productos": "Administración de productos",
+    "/admin/pedidos": "Administración de pedidos",
+    "/admin/trabajadores": "Administración de trabajadores",
+    "/confirmacion": "Confirmación del pedido",
+    "/contacto": "Contacto",
+    "/ubicacion": "Ubicación",
+  };
+
+  if (pathname.startsWith("/producto/")) {
+    return "Detalle del producto";
+  }
+
+  return titulos[pathname] || "Página no encontrada";
+}
+
 function App() {
+  const { pathname } = useLocation();
+
   const [carrito, setCarrito] = useState(() => {
     try {
       const carritoGuardado = localStorage.getItem("carritoSonidoVivo");
@@ -45,6 +72,10 @@ function App() {
   const [productos, setProductos] = useState([]);
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [errorProductos, setErrorProductos] = useState("");
+
+  useEffect(() => {
+    document.title = `Sonido Vivo | ${obtenerTituloPagina(pathname)}`;
+  }, [pathname]);
 
   useEffect(() => {
     async function cargarCatalogo() {
